@@ -1,3 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reusable Navbar</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body>
+
   <header>
     <!-- top navigation bar -->
     <nav class="navbar navbar-expand-lg bg-body-tertiary">
@@ -42,3 +56,189 @@
     </nav>
     <!-- end top navigation bar -->
   </header>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Reusable Navbar JavaScript -->
+  <script>
+    class Navbar {
+      constructor(config = {}) {
+        this.config = config;
+        this.element = document.querySelector("header");
+
+        if (!this.element) return;
+
+        this.init();
+      }
+
+      init() {
+        this.setBrand();
+        this.setNavigation();
+        this.setActiveLink();
+        this.bindSearch();
+      }
+
+      setBrand() {
+        const brand = this.element.querySelector(".navbar-brand");
+
+        if (brand && this.config.brand) {
+          brand.textContent = this.config.brand;
+        }
+
+        if (brand && this.config.brandHref) {
+          brand.href = this.config.brandHref;
+        }
+      }
+
+      setNavigation() {
+        const navList = this.element.querySelector(".navbar-nav");
+
+        if (!navList || !this.config.links) return;
+
+        navList.replaceChildren();
+
+        this.config.links.forEach(item => {
+          const li = document.createElement("li");
+
+          if (item.dropdown) {
+            li.className = "nav-item dropdown";
+
+            const toggle = document.createElement("a");
+            toggle.className = "nav-link dropdown-toggle";
+            toggle.href = "#";
+            toggle.setAttribute("role", "button");
+            toggle.setAttribute("data-bs-toggle", "dropdown");
+            toggle.setAttribute("aria-expanded", "false");
+            toggle.textContent = item.label;
+
+            const menu = document.createElement("ul");
+            menu.className = "dropdown-menu";
+
+            item.dropdown.forEach(subItem => {
+              const subLi = document.createElement("li");
+
+              if (subItem.divider) {
+                const hr = document.createElement("hr");
+                hr.className = "dropdown-divider";
+                subLi.appendChild(hr);
+              } else {
+                const link = document.createElement("a");
+                link.className = "dropdown-item";
+                link.href = subItem.href;
+                link.textContent = subItem.label;
+                subLi.appendChild(link);
+              }
+
+              menu.appendChild(subLi);
+            });
+
+            li.append(toggle, menu);
+
+          } else {
+            li.className = "nav-item";
+
+            const link = document.createElement("a");
+            link.className = "nav-link";
+            link.href = item.href;
+            link.textContent = item.label;
+
+            if (item.disabled) {
+              link.classList.add("disabled");
+              link.setAttribute("aria-disabled", "true");
+              link.removeAttribute("href");
+            }
+
+            li.appendChild(link);
+          }
+
+          navList.appendChild(li);
+        });
+      }
+
+      setActiveLink() {
+        const currentPage = window.location.pathname + window.location.hash;
+
+        const links = this.element.querySelectorAll(
+          ".navbar-nav .nav-link, .navbar-nav .dropdown-item"
+        );
+
+        links.forEach(link => {
+          const href = link.getAttribute("href");
+
+          if (!href || href === "#") return;
+
+          const target = new URL(href, window.location.href);
+          const current = window.location;
+
+          const isActive =
+            target.pathname === current.pathname &&
+            target.hash === current.hash;
+
+          link.classList.toggle("active", isActive);
+
+          if (isActive && link.classList.contains("nav-link")) {
+            link.setAttribute("aria-current", "page");
+          } else {
+            link.removeAttribute("aria-current");
+          }
+        });
+      }
+
+      bindSearch() {
+        const form = this.element.querySelector("form");
+
+        if (!form) return;
+
+        form.addEventListener("submit", event => {
+          event.preventDefault();
+
+          const input = form.querySelector("input");
+          const query = input.value.trim();
+
+          if (!query) return;
+
+          if (typeof this.config.onSearch === "function") {
+            this.config.onSearch(query);
+          }
+        });
+      }
+    }
+
+    // Navbar configuration
+    const navbarConfig = {
+      brand: "My Website",
+      brandHref: "#home",
+
+      links: [
+        {label: "Home", href: "#home"},
+        {label: "About", href: "#about"},
+
+        {
+          label: "Services",
+          dropdown: [
+            {label: "Web Design", href: "#design"},
+            {label: "Development", href: "#development"},
+            {divider: true},
+            {label: "Consulting", href: "#consulting"}
+          ]
+        },
+
+        {label: "Contact", href: "#contact"},
+        {label: "Disabled", disabled: true}
+      ],
+
+      onSearch: (query) => {
+        console.log("Searching for:", query);
+
+        // Add your search functionality here.
+      }
+    };
+
+    // Initialize reusable navbar
+    const navbar = new Navbar(navbarConfig);
+  </script>
+
+</body>
+
+</html>
